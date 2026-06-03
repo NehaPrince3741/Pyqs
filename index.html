@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notes Store</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-top: #ffffff;
+      --bg-bottom: #111111;
+      --card-bg: rgba(255,255,255,0.72);
+      --card-border: rgba(0,0,0,0.09);
+      --card-hover-shadow: 0 8px 32px rgba(0,0,0,0.13);
+      --note-bg: rgba(0,0,0,0.04);
+      --note-border: rgba(0,0,0,0.08);
+      --note-hover-bg: #111111;
+      --note-hover-color: #ffffff;
+      --text-primary: #111111;
+      --text-secondary: #555555;
+      --accent: #111111;
+      --tag-bg: #f0f0f0;
+      --tag-color: #333;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: linear-gradient(160deg, #ffffff 0%, #e8e8e8 40%, #1a1a1a 100%);
+      min-height: 100vh;
+      padding: 40px 20px 60px;
+      color: var(--text-primary);
+    }
+
+    /* Header */
+    .header {
+      max-width: 680px;
+      margin: 0 auto 48px;
+      text-align: center;
+    }
+
+    .header-label {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      background: var(--tag-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 100px;
+      padding: 5px 16px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(28px, 6vw, 46px);
+      font-weight: 400;
+      color: var(--text-primary);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span {
+      display: block;
+      font-size: 0.5em;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      color: var(--text-secondary);
+      letter-spacing: 0.01em;
+      margin-top: 8px;
+    }
+
+    /* Container */
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Subject card */
+    .subject {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      cursor: pointer;
+      transition: box-shadow 0.25s ease, transform 0.25s ease;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .subject:hover {
+      box-shadow: var(--card-hover-shadow);
+      transform: translateY(-2px);
+    }
+
+    .subject-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--tag-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .chevron {
+      width: 20px;
+      height: 20px;
+      color: var(--text-secondary);
+      transition: transform 0.3s ease;
+      flex-shrink: 0;
+    }
+
+    .chevron.open {
+      transform: rotate(180deg);
+    }
+
+    /* Note list */
+    .note-list {
+      margin-top: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--card-border);
+    }
+
+    .note-list.visible {
+      display: flex;
+    }
+
+    .note {
+      padding: 12px 16px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--note-bg);
+      border: 1px solid var(--note-border);
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .note:hover {
+      background: var(--note-hover-bg);
+      color: var(--note-hover-color);
+      border-color: var(--note-hover-bg);
+    }
+
+    .note-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 400;
+    }
+
+    .note-action {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      opacity: 0.5;
+    }
+
+    .note:hover .note-action {
+      opacity: 1;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 56px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 0.04em;
+    }
+
+    /* Fade-in animation */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .subject {
+      animation: fadeUp 0.4s ease both;
+    }
+    .subject:nth-child(1)  { animation-delay: 0.05s; }
+    .subject:nth-child(2)  { animation-delay: 0.10s; }
+    .subject:nth-child(3)  { animation-delay: 0.15s; }
+    .subject:nth-child(4)  { animation-delay: 0.20s; }
+    .subject:nth-child(5)  { animation-delay: 0.25s; }
+    .subject:nth-child(6)  { animation-delay: 0.30s; }
+    .subject:nth-child(7)  { animation-delay: 0.35s; }
+    .subject:nth-child(8)  { animation-delay: 0.40s; }
+    .subject:nth-child(9)  { animation-delay: 0.45s; }
+    .subject:nth-child(10) { animation-delay: 0.50s; }
+    .subject:nth-child(11) { animation-delay: 0.55s; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-label">2nd Year · PYQ &amp; Notes</div>
+    <h1>Notes Store<span>Previous Year Questions &amp; Study Material</span></h1>
+  </div>
+
+  <div class="container">
+
+    <!-- 1 TAFL -->
+    <div class="subject" onclick="toggleNotes('s1', this)">
+      <div class="subject-header">
+        <div class="title">
+          <div class="title-icon">📘</div>
+          TAFL (Important + PYQs)
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div id="s1" class="note-list">
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/c1b7b249-779d-4900-9b00-8578e2ea712f.pdf">
+          <span class="note-label">📄 Important</span>
+          <span class="note-action">Open →</span>
+        </div>
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/53932cdd-96a5-46b9-af63-4a1d640bb215.pdf">
+          <span class="note-label">📄 PYQs</span>
+          <span class="note-action">Open →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 OS -->
+    <div class="subject" onclick="toggleNotes('s2', this)">
+      <div class="subject-header">
+        <div class="title">
+          <div class="title-icon">📘</div>
+          Operating System
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div id="s2" class="note-list">
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/95bfa645-2471-4995-ae2d-faaa810ec246.pdf">
+          <span class="note-label">📄 Important</span>
+          <span class="note-action">Open →</span>
+        </div>
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/f1b0555a-635f-4714-8b0f-d56ca3e20482.pdf">
+          <span class="note-label">📄 PYQs</span>
+          <span class="note-action">Open →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 JAVA -->
+    <div class="subject" onclick="toggleNotes('s3', this)">
+      <div class="subject-header">
+        <div class="title">
+          <div class="title-icon">📘</div>
+          Java
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div id="s3" class="note-list">
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/ee20c7b2-d356-44de-b4c8-4f8f4f4c64b0.pdf">
+          <span class="note-label">📄 Important</span>
+          <span class="note-action">Open →</span>
+        </div>
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/80b5096d-5616-4a54-a4e9-345ee69196ff.pdf">
+          <span class="note-label">📄 PYQs</span>
+          <span class="note-action">Open →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 JAVA QB -->
+    <div class="subject" onclick="toggleNotes('s4', this)">
+      <div class="subject-header">
+        <div class="title">
+          <div class="title-icon">📘</div>
+          Java Question Bank
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div id="s4" class="note-list">
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/74db4b84-95ee-48e5-a78c-fa7f41daa9c9.pdf">
+          <span class="note-label">📄 Question Bank</span>
+          <span class="note-action">Open →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 MATHS -->
+    <div class="subject" onclick="toggleNotes('s5', this)">
+      <div class="subject-header">
+        <div class="title">
+          <div class="title-icon">📘</div>
+          Mathematics IV
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div id="s5" class="note-list">
+        <div class="note" data-pdf="https://ali-cdn-wl-assets.classplus.co/production/single/mvxiz/440a20be-46c1-480a-aef7-2086ae185b2f.pdf">
+          <span class="note-label">📄 Important Topics</span>
+          <span class="note-action">Open →</span>
+        </div>
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/a01bf896-9836-4202-b10a-2665c3009c24.pdf">
+          <span class="note-label">📄 PYQs</span>
+          <span class="note-action">Open →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 CYBER -->
+    <div class="subject" onclick="toggleNotes('s6', this)">
+      <div class="subject-header">
+        <div class="title">
+          <div class="title-icon">📘</div>
+          Cyber Security
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div id="s6" class="note-list">
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/e9cfa6ce-d8a2-4f82-b0c1-f32612b073b1.pdf">
+          <span class="note-label">📄 Important</span>
+          <span class="note-action">Open →</span>
+        </div>
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/2307fbff-d625-405f-a311-eec15d940e44.pdf">
+          <span class="note-label">📄 PYQs</span>
+          <span class="note-action">Open →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7 PYTHON -->
+    <div class="subject" onclick="toggleNotes('s7', this)">
+      <div class="subject-header">
+        <div class="title">
+          <div class="title-icon">📘</div>
+          Python
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div id="s7" class="note-list">
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/0fcb51b5-5953-43b4-a243-a3e740b23246.pdf">
+          <span class="note-label">📄 Important</span>
+          <span class="note-action">Open →</span>
+        </div>
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/cc3735aa-d0b7-4540-9d4a-d6d7e31fd71a.pdf">
+          <span class="note-label">📄 Notes</span>
+          <span class="note-action">Open →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8 HUMAN VALUES -->
+    <div class="subject" onclick="toggleNotes('s8', this)">
+      <div class="subject-header">
+        <div class="title">
+          <div class="title-icon">📘</div>
+          Human Values
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div id="s8" class="note-list">
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/d837d4ac-140d-44b9-9ccb-36168a0f6331.pdf">
+          <span class="note-label">📄 Important</span>
+          <span class="note-action">Open →</span>
+        </div>
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/9872b97e-86c4-419e-8efb-a8869bcf592e.pdf">
+          <span class="note-label">📄 PYQs</span>
+          <span class="note-action">Open →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9 TECH COMM -->
+    <div class="subject" onclick="toggleNotes('s9', this)">
+      <div class="subject-header">
+        <div class="title">
+          <div class="title-icon">📘</div>
+          Technical Communication
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div id="s9" class="note-list">
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/648f981b-cda1-470a-913d-fd52ad3400d4.pdf">
+          <span class="note-label">📄 Important</span>
+          <span class="note-action">Open →</span>
+        </div>
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/2c2e75c2-80fb-4460-95b6-312ddfd7c15b.pdf">
+          <span class="note-label">📄 PYQs</span>
+          <span class="note-action">Open →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10 ENERGY -->
+    <div class="subject" onclick="toggleNotes('s10', this)">
+      <div class="subject-header">
+        <div class="title">
+          <div class="title-icon">📘</div>
+          Energy Science
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div id="s10" class="note-list">
+        <div class="note" data-pdf="https://cdn-wl-assets.classplus.co/production/436362/c06f5bef-ca75-4c48-90f0-c8e041134291.pdf">
+          <span class="note-label">📄 Important + PYQs</span>
+          <span class="note-action">Open →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 11 DIGITAL ELECTRONICS -->
+    <div class="subject" onclick="toggleNotes('s11', this)">
+      <div class="subject-header">
+        <div class="title">
+          <div class="title-icon">📘</div>
+          Digital Electronics
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      <div id="s11" class="note-list">
+        <div class="note" data-pdf="https://docs.google.com/document/d/18mUFpsfjdIhLAotw0o9WtX6xbxN2Wb2LlkPO6ZQDyMQ/edit?tab=t.0">
+          <span class="note-label">📄 Important</span>
+          <span class="note-action">Open →</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">© 2026 Notes Store</div>
+
+  <script>
+    function toggleNotes(id, el) {
+      const box = document.getElementById(id);
+      const chevron = el.querySelector('.chevron');
+      const isOpen = box.classList.contains('visible');
+      box.classList.toggle('visible', !isOpen);
+      chevron.classList.toggle('open', !isOpen);
+    }
+
+    document.querySelectorAll('.note').forEach(note => {
+      note.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const pdf = this.getAttribute('data-pdf');
+        if (pdf) window.open(pdf, '_blank');
+      });
+    });
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/disable-devtool"></script>
+  <script>
+    DisableDevtool({
+      ondevtoolopen: function() {
+        window.location.href = "https://google.com";
+      }
+    });
+    document.addEventListener('contextmenu', event => event.preventDefault());
+  </script>
+</body>
+</html>
